@@ -127,6 +127,17 @@ def _format_number(number, rel_tol=0):  # type: (float, float) -> str
     return '{:.17g}'.format(number)
 
 
+def _format_limit(limit, factor):  # type: (typing.Any, typing.Any) -> str
+    # max / factor is rarely exact (0.7 / 0.1 == 6.999999999999999): a few ulp (~2e-16 each) of slack
+    text = _format_number(float(limit) / float(factor), 0 if factor == 1 else 1e-15)
+    if isinstance(limit, decimal.Decimal) and isinstance(factor, decimal.Decimal):
+        # float has too few digits for the limits of a signal of more than 53 bits
+        raw_limit = limit / factor
+        if raw_limit != decimal.Decimal(text) and raw_limit == raw_limit.to_integral_value():
+            return '{:f}'.format(raw_limit.to_integral_value())
+    return text
+
+
 
 def load(f, **options):  # type: (typing.IO, **typing.Any) -> canmatrix.CanMatrix
     dbf_import_encoding = options.get("dbfImportEncoding", 'iso-8859-1')
@@ -511,15 +522,12 @@ def dump(mydb, f, **options):
                 else:
                     sign = 'F'
 
-            # max / factor is rarely exact (0.7 / 0.1 == 6.999999999999999): a few ulp (~2e-16 each) of slack
-            rel_tol = 0 if signal.factor == 1 else 1e-15
-
             # min/max not specified (None) -> empty cell each, no calc_min()/calc_max()
             # fallback (decision #1107); min and max are separate cells here, so each
             # is empty independently
             min_value, max_value = canmatrix.formats.xls_common.min_max_or_empty(signal)
-            max_cell = _format_number(float(max_value) / float(signal.factor), rel_tol) if max_value != "" else ""
-            min_cell = _format_number(float(min_value) / float(signal.factor), rel_tol) if min_value != "" else ""
+            max_cell = _format_limit(max_value, signal.factor) if max_value != "" else ""
+            min_cell = _format_limit(min_value, signal.factor) if min_value != "" else ""
 
             out_str += "[START_SIGNALS] " + signal.name \
                        + ",%d,%d,%d,%c," % (signal.size,

@@ -457,6 +457,15 @@ def test_signal_min_max_needs_more_than_15_digits_round_trip(max_value):
     assert (min_loaded, float(max_loaded)) == (0, max_value)
 
 
+@pytest.mark.parametrize("factor", ["1", "0.1", "2"])
+@pytest.mark.parametrize("raw_min, raw_max", [(0, 2 ** 64 - 1), (-2 ** 63, 2 ** 63 - 1)])
+def test_signal_min_max_64_bit_round_trip(factor, raw_min, raw_max):
+    # a float has too few digits for these limits: 18446744073709551615 would become 1.8446744073709552e+19
+    factor = decimal.Decimal(factor)
+    limits = (raw_min * factor, raw_max * factor)
+    assert _dbf_round_trip_min_max(factor, *limits, size=64) == limits
+
+
 @pytest.mark.parametrize("comment", ['set to "on"', '"on" is set', "in km/h;", 'the "fast" mode', "plain", '"', ""])
 def test_quotes_and_semicolon_in_comments(comment):
     db = CanMatrix()

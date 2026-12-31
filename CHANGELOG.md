@@ -23,6 +23,7 @@
 - fibex export of a frame marked as SecOC message (`SC_Message=yes`) no longer crashes with `TypeError` when the `SCP_AuthInfoTxLength`/`SCP_FreshnessValueTxLength` define or its default is missing: it logs a warning naming the frame and the define and skips the affected attribute/byte-length adjustment instead (#1107).
 - fibex multiplex export: the DYNAMIC-PART/STATIC-PART short names now follow the file convention (the element ID) instead of naming an arbitrary signal via a stale loop variable, and frames with an invalid multiplexer configuration are skipped with a `logging.warning` instead of exporting a partial multiplexer (#1107).
 - Encoding and decoding of 16 bit float signals (IEEE 754 half precision) no longer crashes with `KeyError: 16`.
+- dbf export and json/yaml export with native types no longer round the limits of signals of more than 53 bits: the maximum of a 64 bit unsigned signal was written as `18446744073709551616` (json/yaml) or `1.8446744073709552e+19` (dbf) instead of `18446744073709551615`, so it was out of the range of the signal after an import.
 
 ## 1.4.0
 

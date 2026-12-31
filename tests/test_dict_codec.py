@@ -147,6 +147,27 @@ def test_native_whole_numbers_round_trip(export_type, options):
     assert new_signal.max == 2 * number
 
 
+@pytest.mark.parametrize("export_type, options", [
+    ("json", {"jsonExportAll": True, "jsonNativeTypes": True}),
+    ("yaml", {"yamlExportAll": True}),
+])
+@pytest.mark.parametrize("is_signed, minimum, maximum", [
+    (False, 0, 2 ** 64 - 1),
+    (True, -2 ** 63, 2 ** 63 - 1),
+])
+def test_native_64_bit_limits_round_trip(export_type, options, is_signed, minimum, maximum):
+    # no float can hold the maximum: the nearest one is out of the range of the signal
+    matrix = CanMatrix()
+    frame = Frame(name="test_frame", arbitration_id=ArbitrationId(0x123), size=8)
+    frame.add_signal(Signal(name="counter", start_bit=0, size=64, is_signed=is_signed, initial_value=maximum))
+    matrix.add_frame(frame)
+    out_file = io.BytesIO()
+    canmatrix.formats.dump(matrix, out_file, export_type, **options)
+    new_signal = canmatrix.formats.loads_flat(out_file.getvalue(), export_type).frames[0].signal_by_name("counter")
+    assert (new_signal.min, new_signal.max) == (minimum, maximum)
+    assert new_signal.initial_value == maximum
+
+
 @pytest.mark.parametrize("text, export_type", [
     (b'{"messages": [{"name": "F", "id": 1, "length": 8, "signals": [{"name": "S", "start_bit": 0,'
      b' "bit_length": 8, "factor": 0.1, "min": 0.0, "max": 0.3, "initial_value": 0.3}]}]}', export_type)

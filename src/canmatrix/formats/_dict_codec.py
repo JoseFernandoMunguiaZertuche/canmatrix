@@ -43,6 +43,15 @@ def _exact(value):
     return str(value) if isinstance(value, float) and not value.is_integer() else value
 
 
+def _native_number(value):
+    # type: (typing.Any) -> typing.Union[int, float]
+    """Convert to float, except for a whole number that float can't hold: 2**64 - 1 would become 2**64."""
+    number = float(value)
+    if number.is_integer() and number != value and value == int(value):
+        return int(value)
+    return number
+
+
 def _start_bit(signal, motorola_bit_format):
     # type: (Signal, str) -> int
     if not signal.is_little_endian:
@@ -59,7 +68,7 @@ def _start_bit(signal, motorola_bit_format):
 def to_dict(db, export_all=False, native_types=False, motorola_bit_format="lsb",
             export_canard=False, additional_frame_columns=None, frame_id_as_hex=False):
     # type: (canmatrix.CanMatrix, bool, bool, str, bool, typing.Optional[typing.Sequence[str]], bool) -> dict
-    number_converter = float if native_types else str
+    number_converter = _native_number if native_types else str
     additional_frame_columns = list(additional_frame_columns or [])
 
     export_dict = {}  # type: typing.Dict[str, typing.Any]
