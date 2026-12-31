@@ -1022,6 +1022,21 @@ class Frame(object):
                         gap_found = True
                         break
 
+    def update_multiplexer_names(self, names_before):  # type: (typing.Sequence[str]) -> None
+        """Update the references to multiplexers after signals were renamed.
+
+        Extended multiplexing refers to the multiplexor by its name.
+
+        :param names_before: names of all signals before they were renamed, in the order of `self.signals`
+        """
+        renamed = {old: signal.name for old, signal in zip(names_before, self.signals) if old != signal.name}
+        for signal in self.signals:
+            if signal.muxer_for_signal in renamed:
+                signal.muxer_for_signal = renamed[signal.muxer_for_signal]
+            for condition in signal.multiplexer_conditions:
+                if condition.parent in renamed:
+                    condition.parent = renamed[condition.parent]
+
     def multiplex_signals(self):
         """Assign the unique root multiplexer to implicit simple-mux signals."""
         roots = [

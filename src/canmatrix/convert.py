@@ -285,8 +285,11 @@ def convert(infile, out_file_name, **options):  # type: (str, str, **str) -> Non
                 db.add_frame(new_frame)
 
         if options.get('signalNameFromAttrib') is not None:
-            for signal in [b for a in db for b in a.signals]:
-                signal.name = signal.attributes.get(options.get('signalNameFromAttrib'), signal.name)
+            for frame in db.frames:
+                names_before = [signal.name for signal in frame.signals]
+                for signal in frame.signals:
+                    signal.name = signal.attributes.get(options.get('signalNameFromAttrib'), signal.name)
+                frame.update_multiplexer_names(names_before)
 
         if options.get('frameNameFromAttrib') is not None:
             for frame in db:

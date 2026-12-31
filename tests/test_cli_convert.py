@@ -134,6 +134,27 @@ def test_rename_signal(tmpdir, run):
         assert b"someTestSignal" not in content
         assert b"renamedSignal" in content
 
+def test_signal_name_from_attribute_renames_multiplexers(tmpdir, run):
+    in_file = tmpdir.join("nested_multiplexers.dbc")
+    in_file.write("""VERSION ""
+BU_: ECU
+BO_ 1 Frame1: 8 ECU
+ SG_ root M : 0|4@1+ (1,0) [0|0] "" ECU
+ SG_ sub m1M : 4|4@1+ (1,0) [0|0] "" ECU
+ SG_ leaf m2 : 8|8@1+ (1,0) [0|0] "" ECU
+BA_DEF_ SG_  "NewName" STRING ;
+BA_DEF_DEF_  "NewName" "";
+BA_ "NewName" SG_ 1 root "RootNew";
+BA_ "NewName" SG_ 1 sub "SubNew";
+SG_MUL_VAL_ 1 sub root 1-1;
+SG_MUL_VAL_ 1 leaf sub 2-2;
+""")
+    out_file = tmpdir.join("renamed.dbc")
+    run("--signalNameFromAttrib", "NewName", str(in_file), str(out_file))
+    content = out_file.read()
+    assert "SG_MUL_VAL_ 1 SubNew RootNew 1-1;" in content
+    assert "SG_MUL_VAL_ 1 leaf SubNew 2-2;" in content
+
 def test_delete_frame(tmpdir, run):
     inputFile = create_dbc_with_special_char()
     deleted_result = run("--deleteFrame", "testFrame1", inputFile, "tmp2.dbc")
